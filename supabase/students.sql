@@ -26,7 +26,7 @@ select v.slug,e.id,v.full_name,v.roster_order from (values
  ('llerena-izquierdo-dajhana', 'LLERENA IZQUIERDO DAJHANA', 12),
  ('lopez-gutierrez-hector-jose', 'LOPEZ GUTIERREZ HECTOR JOSE', 13),
  ('marti-ramirez-dalesca', 'MARTI RAMIREZ DALESCA', 14),
- ('micho-rodriguez-mathias', 'MICHO RODRIGUEZ MATHIAS', 15),
+ ('nicho-rodriguez-mathias', 'NICHO RODRIGUEZ MATHIAS', 15),
  ('patricio-saldana-randy', 'PATRICIO SALDAÑA RANDY', 16),
  ('sanes-matta-jairo', 'SANES MATTA JAIRO', 17),
  ('santiago-aguirre-andric', 'SANTIAGO AGUIRRE ANDRIC', 18),

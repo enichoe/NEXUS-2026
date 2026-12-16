@@ -71,7 +71,7 @@ export const students = Object.freeze([
   },
   {
     "order": 15,
-    "slug": "micho-rodriguez-mathias",
+    "slug": "nicho-rodriguez-mathias",
     "name": "NICHO RODRIGUEZ MATHIAS"
   },
   {
