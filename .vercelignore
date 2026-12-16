@@ -1,0 +1,10 @@
+.git
+.gitignore
+.vercel
+dist
+supabase
+tests
+README.md
+GUIA_PERFILES_NEXUS.md
+ALUMNOS_NEXUS.txt
+config.example.js

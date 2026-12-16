@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11213d">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description"
+    content="Directorio de alumnos y álbum digital de la fiesta de promoción NEXUS XXVI del Colegio Santísima Virgen del Camino, Urb. Valdiviezo, San Martín de Porres.">
+  <title>NEXUS XXVI · Fiesta de promoción</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/students.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <header>
+    <a class="brand" href="#inicio"><span class="brand-logos" aria-hidden="true"><img class="brandmark"
+          src="assets/images/logo-colegio.png" alt=""><img class="brandmark" src="assets/images/logo-promocion.png"
+          alt=""></span><span>NEXUS <i>XXVI</i><small>ÁLBUM DE PROMOCIÓN</small></span></a>
+    <nav aria-label="Navegación principal">
+      <a href="#inicio" data-nav="inicio">Inicio</a><a href="#promocion" data-nav="promocion">Promoción NEXUS</a><a href="#galeria" data-nav="galeria">Galería</a><a href="#mensajes"
+        data-nav="mensajes">Dedicatorias</a><a href="#subir" class="navcta">＋ Compartir fotos</a>
+    </nav>
+  </header>
+  <main id="app">
+    <section class="hero">
+      <div class="herotext">
+        <div class="hero-emblems" aria-label="Logos del colegio y de la promoción">
+          <div class="emblem-badge"><img src="assets/images/logo-colegio.png"
+              alt="Logo del Colegio Santísima Virgen del Camino"><span>Colegio</span></div>
+          <span class="emblem-sep" aria-hidden="true">✦</span>
+          <div class="emblem-badge"><img src="assets/images/logo-promocion.png"
+              alt="Logo de la promoción NEXUS XXVI"><span>Promoción</span></div>
+        </div>
+        <div class="eyebrow">✦ &nbsp; FIESTA DE PROMOCIÓN</div>
+        <h1>NEXUS <em>XXVI</em></h1>
+        <div class="schoolname">Colegio Santísima Virgen del Camino</div>
+        <div class="location">Urb. Valdiviezo · San Martín de Porres</div>
+        <h2>Una etapa que termina.<br>Una historia que comienza.</h2>
+        <p class="welcome">Celebremos el final de una etapa y el inicio de nuevos sueños. Comparte tus mejores
+          fotografías y dedicatorias de esta noche inolvidable.</p>
+        <div class="actions"><a href="#promocion" class="btn">Explorar promoción</a><a href="#galeria"
+            class="btn outline">Ver galería</a></div>
+        <div class="hero-meta"><span class="privacy-tag">Álbum general privado · Perfiles públicos</span><span id="eventdate" hidden></span>
+        </div>
+      </div>
+      <div class="heroart is-logo"><img src="assets/images/logopromo.jpeg"
+          alt="Emblema de la promoción NEXUS XXVI">
+        <div class="artlabel">RECUERDOS DE UNA GENERACIÓN</div>
+      </div>
+    </section>
+    <section class="stats" aria-label="Estadísticas del álbum">
+      <div><strong>—</strong><span>Fotografías compartidas</span></div>
+      <div><strong>—</strong><span>Invitados participantes</span></div>
+      <div><strong>—</strong><span>Dedicatorias</span></div>
+    </section>
+  </main>
+  <footer>
+    <div class="footer-logos" aria-hidden="true"><img src="assets/images/logo-colegio.png" alt=""><img
+        src="assets/images/logo-promocion.png" alt=""></div>
+    <div><strong>NEXUS XXVI</strong>
+      <p>Colegio Santísima Virgen del Camino · Urb. Valdiviezo, SMP</p>
+    </div>
+    <div class="footerlinks"><a href="#presentacion">Modo presentación</a><a href="#admin">Administración</a><a
+        href="#ayuda">Ayuda y privacidad</a></div>
+    <small>CREADO POR ED TECH · siguenos </small>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="modal"></dialog>
+  <script src="config.js"></script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+
+</html>

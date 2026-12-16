@@ -1,0 +1,5 @@
+dist/
+.vercel/
+.DS_Store
+Thumbs.db
+supabase/setup-event.sql

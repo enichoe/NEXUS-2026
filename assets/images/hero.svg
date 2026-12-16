@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 760">
+  <title>Emblema decorativo de la promoción NEXUS XXVI</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#243d60"/><stop offset=".47" stop-color="#142440"/><stop offset="1" stop-color="#091426"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#a77c36"/><stop offset=".38" stop-color="#f1d6a0"/><stop offset=".68" stop-color="#dec085"/><stop offset="1" stop-color="#8f692e"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#d9b77b" stop-opacity=".15"/><stop offset="1" stop-color="#d9b77b" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="58" height="58" patternUnits="userSpaceOnUse"><path d="M-29 29 29-29M0 58 58 0M29 87 87 29" fill="none" stroke="#c1c8d4" stroke-opacity=".04"/></pattern>
+    <g id="leaf"><path d="M0 0Q-21-12-24-37Q-2-34 0 0" fill="url(#gold)"/><path d="M0 0Q-11-18-24-37" fill="none" stroke="#142440" stroke-opacity=".5"/></g>
+    <g id="sprig"><path d="M0 0Q-77-30-96-98Q-113-170-72-232" fill="none" stroke="url(#gold)" stroke-width="2.2"/><use href="#leaf" transform="translate(-36 -19) rotate(-31)"/><use href="#leaf" transform="translate(-60 -42) rotate(-20)"/><use href="#leaf" transform="translate(-84 -72) rotate(-4)"/><use href="#leaf" transform="translate(-95 -110) rotate(17)"/><use href="#leaf" transform="translate(-91 -148) rotate(29)"/><use href="#leaf" transform="translate(-81 -188) rotate(36)"/><use href="#leaf" transform="translate(-65 -220) rotate(47)"/><use href="#leaf" transform="translate(-42 -28) scale(-1 1) rotate(-5)"/><use href="#leaf" transform="translate(-73 -56) scale(-1 1) rotate(4)"/><use href="#leaf" transform="translate(-90 -93) scale(-1 1) rotate(12)"/><use href="#leaf" transform="translate(-95 -134) scale(-1 1) rotate(34)"/><use href="#leaf" transform="translate(-85 -172) scale(-1 1) rotate(44)"/></g>
+    <g id="star"><path d="M0-12 2-2 12 0 2 2 0 12-2 2-12 0-2-2Z" fill="url(#gold)"/></g>
+  </defs>
+  <rect width="680" height="760" fill="url(#bg)"/>
+  <rect width="680" height="760" fill="url(#grid)"/>
+  <ellipse cx="340" cy="342" rx="290" ry="310" fill="url(#halo)"/>
+  <rect x="25" y="25" width="630" height="710" rx="13" fill="none" stroke="#d4b473" stroke-opacity=".55" stroke-width="1.5"/>
+  <rect x="37" y="37" width="606" height="686" rx="9" fill="none" stroke="#d4b473" stroke-opacity=".22"/>
+  <path d="M38 103V38h65M577 38h65v65M38 657v65h65M577 722h65v-65" stroke="url(#gold)" fill="none" stroke-width="3"/>
+  <g opacity=".7" fill="#e2c691"><circle cx="129" cy="133" r="2"/><circle cx="553" cy="167" r="2"/><circle cx="112" cy="477" r="2"/><circle cx="588" cy="539" r="2"/><circle cx="552" cy="111" r="1.7"/><circle cx="88" cy="353" r="1.7"/></g>
+  <g transform="translate(340 135)"><path d="M-110-4 0-47 110-4 0 39Z" fill="url(#gold)"/><path d="M-66 22v35q66 42 132 0V22L0 48Z" fill="url(#gold)"/><path d="M99 3v55" fill="none" stroke="#e5c78c" stroke-width="3"/><path d="M92 58h14l5 29H87Z" fill="url(#gold)"/></g>
+  <use href="#star" transform="translate(176 198) scale(.8)"/><use href="#star" transform="translate(504 198) scale(.8)"/>
+  <circle cx="340" cy="350" r="219" fill="none" stroke="#cfaf73" stroke-opacity=".15"/>
+  <circle cx="340" cy="350" r="228" fill="none" stroke="#cfaf73" stroke-opacity=".09"/>
+  <text x="340" y="294" font-family="Georgia,serif" font-size="18" letter-spacing="7" text-anchor="middle" fill="#ddc28f">PROMOCIÓN</text>
+  <text x="340" y="384" font-family="Georgia,serif" font-size="84" letter-spacing="8" text-anchor="middle" fill="url(#gold)">NEXUS</text>
+  <path d="M199 409h282" stroke="#d8b67a" stroke-opacity=".6"/><path d="M331 409l9-9 9 9-9 9z" fill="#dbb97d"/>
+  <text x="340" y="483" font-family="Georgia,serif" font-size="66" letter-spacing="12" text-anchor="middle" fill="url(#gold)">XXVI</text>
+  <use href="#sprig" transform="translate(295 571)"/><use href="#sprig" transform="translate(385 571) scale(-1 1)"/>
+  <use href="#star" transform="translate(340 557)"/>
+  <text x="340" y="627" font-family="Arial,sans-serif" font-size="15" font-weight="500" letter-spacing="3" text-anchor="middle" fill="#ead7b3">EL FUTURO NOS ESPERA</text>
+  <path d="M265 650h150" stroke="#d3b37b" stroke-opacity=".6"/>
+</svg>

@@ -1,0 +1,55 @@
+// Pruebas sin red ni navegador. Solo sustituyen api.js en el proceso de prueba.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+globalThis.window={};
+globalThis.location={origin:'http://localhost'};
+registerHooks({resolve(specifier,context,next){
+ if(specifier==='./api.js'&&context.parentURL?.includes('/assets/js/'))return {url:new URL('./mock-api.js',import.meta.url).href,shortCircuit:true};
+ return next(specifier,context);
+}});
+const {students,studentBySlug,studentByName,initials}=await import('../assets/js/students.js');
+const {directory}=await import('../assets/js/student-ui.js');
+const store=await import('../assets/js/student-api.js');
+const sql=readFileSync(new URL('../supabase/students.sql',import.meta.url),'utf8');
+const list=readFileSync(new URL('../ALUMNOS_NEXUS.txt',import.meta.url),'utf8');
+assert.equal(students.length,22);
+assert.equal(new Set(students.map(s=>s.slug)).size,22);
+for(const [i,s] of students.entries()){
+ assert.equal(s.order,i+1);
+ assert.equal(studentBySlug(s.slug),s);
+ assert.match(s.slug,/^[a-z0-9-]+$/);
+ assert.ok(sql.includes("('"+s.slug+"', '"+s.name+"', "+s.order+")"));
+ assert.ok(list.includes(s.order+'. '+s.name));
+ assert.equal(initials(s).length,2);
+}
+assert.equal(studentByName(' SALDAÑA '),'saldana');
+const input={value:'',addEventListener(_,cb){this.draw=cb}},grid={innerHTML:''},count={textContent:''};
+const app={innerHTML:'',querySelector(s){return {'#student-search':input,'#student-grid':grid,'#student-count':count}[s]}};
+directory(app);
+assert.equal((grid.innerHTML.match(/class="student-card"/g)||[]).length,22);
+assert.equal(count.textContent,'22 de 22 alumnos');
+for(const s of students)assert.ok(grid.innerHTML.includes('#alumno/'+s.slug));
+input.value='saldana';input.draw();assert.equal(count.textContent,'1 de 22 alumnos');assert.ok(grid.innerHTML.includes('PATRICIO SALDAÑA RANDY'));
+input.value='No existe';input.draw();assert.equal(count.textContent,'0 de 22 alumnos');assert.ok(grid.innerHTML.includes('No encontramos alumnos'));
+const slug=students[0].slug;
+assert.equal(await store.canSubmit(slug),true);
+assert.equal((await store.studentRows('photos',slug)).length,1);
+assert.equal((await store.studentRows('messages',slug)).length,1);
+assert.equal((await store.studentRows('messages',students[1].slug)).length,0);
+await store.submitMessage(slug,'Invitado','Felicidades');
+assert.equal(window.__submittedMessage.p_student,slug);
+assert.equal((await store.studentRows('messages',slug)).length,1,'Los mensajes pendientes no aparecen en la consulta pública');
+assert.equal((await store.studentRows('messages',slug,{all:true})).length,2);
+await store.submitPhoto(slug,'Invitado','Recuerdo',new Blob(['test'],{type:'image/jpeg'}),new Blob(['thumb'],{type:'image/jpeg'}));
+assert.equal(window.__submittedPhoto.name,'upload-student-photo');
+assert.equal(window.__submittedPhoto.student,slug);
+assert.equal(window.__submittedPhoto.consent,'yes');
+assert.ok(sql.includes("using(ready and status='approved')"));
+assert.ok(sql.includes("using(status='approved')"));
+assert.ok(sql.includes('revoke all on function public.nexus_reserve_photo(text,uuid,text,text,integer) from public,anon,authenticated'));
+assert.ok(sql.includes("('nexus-student-photos','nexus-student-photos',false"));
+const appJs=readFileSync(new URL('../assets/js/app.js',import.meta.url),'utf8');
+assert.ok(appJs.indexOf("r.startsWith('alumno/')")<appJs.indexOf('else if(gate())'));
+assert.ok(appJs.includes("else if(tab==='students')"));
+console.log('OK — 22 nombres exactos sincronizados, 22 rutas únicas, búsqueda sin tildes, contratos de carga/mensajes, aislamiento por alumno, solo aprobados, integración previa al gate y revisión del SQL estático.');
