@@ -58,6 +58,14 @@
 .student-lightbox{width:min(92vw,900px)}
 .student-lightbox .actions{align-items:center;justify-content:space-between}
 #student-admin-filter{min-width:0}
+.home-feed{margin-top:34px}
+.home-photo-target{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;color:#8a642c;text-transform:uppercase;margin-bottom:4px;overflow-wrap:anywhere}
+.home-photo-target a:hover,.wish-target:hover{text-decoration:underline}
+.wish-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.wish-head>span{font-size:20px;color:var(--green)}
+.wish-target{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a642c;background:#f5efe3;padding:4px 10px;border-radius:20px;overflow-wrap:anywhere}
+.admin-alert-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-alert-bar .btn{min-height:38px;padding:7px 14px;font-size:13px}
 @media(min-width:550px){.student-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.student-card-main{padding:18px}.student-card h2{font-size:15px}.student-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.nexus-heading{flex-direction:row;align-items:center;justify-content:space-between;padding:34px}.nexus-heading img{order:0;width:120px;height:120px}.student-banner{flex-direction:row;align-items:center;padding:34px}.student-banner>.student-avatar{width:145px;height:145px}.student-banner>.student-avatar span{width:100px;height:100px}}
 @media(min-width:900px){.student-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.student-photo-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.student-avatar{min-height:150px}.nexus-message-layout{grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr)}}
 @media(max-width:400px){.profile-actions .btn{padding:10px 12px;font-size:13px}.student-card-main{padding:10px}.student-avatar{min-height:105px}.student-avatar span{width:66px;height:66px;font-size:25px}}

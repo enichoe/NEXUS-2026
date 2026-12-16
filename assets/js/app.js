@@ -1,5 +1,7 @@
 import * as api from './api.js';
 import {compress,download} from './media.js';
+import {studentRows,THUMB_BUCKET} from './student-api.js';
+import {studentBySlug} from './students.js';
 import {directory,profile,adminStudents} from './student-ui.js';
 const app=document.querySelector('#app'),modal=document.querySelector('#modal'),toast=document.querySelector('#toast');
 const home=app.innerHTML;
@@ -66,16 +68,74 @@ async function render(){
  if(version===routeVersion)subscribe()
  }catch(e){if(version===routeVersion)app.innerHTML=head('Algo salió mal','Inténtalo de nuevo.')+'<div class="notice error">'+esc(e.message)+'</div><button class="btn" id="reload">Reintentar</button>';bind('#reload',render)}
 }
+async function publicCount(table,extra){
+ let q=api.db.from(table).select('id',{count:'exact',head:true}).eq('status','approved');
+ if(extra)q=extra(q);
+ const {count,error}=await q;
+ return error?0:(count||0);
+}
 async function renderHome(){
  app.innerHTML=home;
  app.insertAdjacentHTML('beforeend','<div class="sectionhead"><div><div class="eyebrow">NUESTROS RECUERDOS</div><h2>Una promoción, miles de recuerdos.</h2><p class="muted">Participar es muy fácil y no necesitas crear una cuenta.</p></div></div><div class="featuregrid"><a class="card" href="#promocion"><div class="symbol">✦</div><h3>Promoción NEXUS</h3><p>Encuentra a los 22 alumnos y comparte recuerdos en sus perfiles individuales públicos.</p></a><a class="card" href="#subir"><div class="symbol">▧</div><h3>Comparte tus fotos</h3><p>Sube las imágenes de este día directo desde tu celular.</p></a><a class="card" href="#galeria"><div class="symbol">✧</div><h3>Revive el momento</h3><p>Explora los recuerdos que comparten todos los invitados.</p></a><a class="card" href="#mensajes"><div class="symbol">♡</div><h3>Deja tus buenos deseos</h3><p>Deja unas palabras para tus compañeros, docentes y familias.</p></a></div><div class="actions"><button class="btn outline" id="shareAlbum">Compartir álbum por WhatsApp</button></div>');
  bind('#shareAlbum',()=>window.open('https://wa.me/?text='+encodeURIComponent('Fiesta de promoción NEXUS XXVI: '+location.origin+location.pathname),'_blank','noopener'));
  if(!api.db){app.insertAdjacentHTML('beforeend',setupNotice());return}
- if(!ev){app.insertAdjacentHTML('beforeend','<div class="notice">El álbum general está protegido con el código del evento. Los perfiles de la promoción se pueden visitar sin código.</div>');return}
- $('.hero p').textContent=ev.welcome_message;if(ev.event_date){const d=new Date(ev.event_date+'T00:00:00');const date=$('#eventdate');date.hidden=false;date.textContent='Fecha: '+fmt(d);const days=Math.ceil((d-new Date())/86400000);if(days>0)date.textContent+=' · Faltan '+days+' días';}
- if(ev.cover_image)try{$('.heroart img').src=await api.signed('covers',ev.cover_image);$('.heroart img').alt='Fotografía de la promoción NEXUS XXVI';$('.heroart').classList.remove('is-logo')}catch{}
- const counts=api.unwrap(await api.db.rpc('event_stats',{e:ev.id})); if(counts)app.querySelectorAll('.stats strong').forEach((s,i)=>s.textContent=[counts.photos,counts.guests,counts.messages][i]);
- if(!ev.upload_enabled)app.insertAdjacentHTML('beforeend','<div class="notice">Gracias por formar parte de NEXUS XXVI. La galería seguirá disponible para recordar este día.</div>');
+ const homeVersion=routeVersion;
+ if(!ev){
+  app.insertAdjacentHTML('beforeend','<div class="notice">El álbum general está protegido con el código del evento. Los perfiles de la promoción se pueden visitar sin código.</div>');
+ }else{
+  $('.hero p').textContent=ev.welcome_message;
+  if(ev.event_date){const d=new Date(ev.event_date+'T00:00:00');const date=$('#eventdate');date.hidden=false;date.textContent='Fecha: '+fmt(d);const days=Math.ceil((d-new Date())/86400000);if(days>0)date.textContent+=' · Faltan '+days+' días';}
+  if(ev.cover_image)try{$('.heroart img').src=await api.signed('covers',ev.cover_image);$('.heroart img').alt='Fotografía de la promoción NEXUS XXVI';$('.heroart').classList.remove('is-logo')}catch{}
+  if(!ev.upload_enabled)app.insertAdjacentHTML('beforeend','<div class="notice">Gracias por formar parte de NEXUS XXVI. La galería seguirá disponible para recordar este día.</div>');
+ }
+ app.insertAdjacentHTML('beforeend','<section class="home-feed" aria-label="Recuerdos recientes"><div class="sectionhead"><div><div class="eyebrow">EN VIVO · RECUERDOS APROBADOS</div><h2>Últimas fotografías compartidas</h2><p class="muted">Las fotos aprobadas de la promoción aparecen aquí automáticamente.</p></div><a class="btn outline" href="#promocion">Ver perfiles</a></div><div id="home-photos" class="student-photo-grid"><p class="muted">Cargando fotografías…</p></div><div class="sectionhead"><div><div class="eyebrow">BUENOS DESEOS</div><h2>Últimas dedicatorias</h2><p class="muted">Mensajes aprobados para nuestros compañeros y docentes.</p></div><a class="btn outline" href="#promocion">Dejar dedicatoria</a></div><div id="home-messages" class="wishgrid"><p class="muted">Cargando dedicatorias…</p></div></section>');
+ const [stPhotos,stMsgs,stPhotoTotal,stMsgTotal,evCounts,evPhotos,evMsgs]=await Promise.all([
+  studentRows('photos',null,{page:0,limit:8}).catch(()=>[]),
+  studentRows('messages',null,{page:0,limit:6}).catch(()=>[]),
+  publicCount('nexus_student_photos',q=>q.eq('ready',true)).catch(()=>0),
+  publicCount('nexus_student_messages').catch(()=>0),
+  ev?api.db.rpc('event_stats',{e:ev.id}).then(api.unwrap).catch(()=>null):Promise.resolve(null),
+  ev?api.photos(ev.id).catch(()=>[]):Promise.resolve([]),
+  ev?api.messages(ev.id).catch(()=>[]):Promise.resolve([])
+ ]);
+ if(homeVersion!==routeVersion)return;
+ const statStrong=app.querySelectorAll('.stats strong');
+ if(evCounts){
+  statStrong.forEach((s,i)=>s.textContent=[evCounts.photos+stPhotoTotal,evCounts.guests,evCounts.messages+stMsgTotal][i]);
+ }else{
+  if(statStrong[0])statStrong[0].textContent=stPhotoTotal;
+  if(statStrong[2])statStrong[2].textContent=stMsgTotal;
+ }
+ const combinedPhotos=[
+  ...stPhotos.map(p=>({kind:'student',slug:p.student_slug,target:studentBySlug(p.student_slug)?.name||p.student_slug,author:p.author,caption:p.caption,bucket:THUMB_BUCKET,fullBucket:'nexus-student-photos',path:p.storage_path,created_at:p.created_at})),
+  ...evPhotos.slice(0,8).map(p=>({kind:'event',slug:'',target:'Álbum general',author:p.display_name,caption:p.description,bucket:'thumbnails',fullBucket:'photos',path:p.thumbnail_path,storage_path:p.storage_path,created_at:p.created_at}))
+ ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,8);
+ const hp=$('#home-photos');
+ if(!combinedPhotos.length){
+  hp.innerHTML='<div class="nexus-empty"><strong>Aún no hay fotografías publicadas</strong><p>Sube recuerdos en <a href="#promocion" style="text-decoration:underline;font-weight:600">Promoción NEXUS</a> y apruébalos en Administración.</p></div>';
+ }else{
+  hp.innerHTML=combinedPhotos.map((p,i)=>'<article class="student-photo"><button class="student-picture" type="button" data-home-photo="'+i+'" aria-label="Ver recuerdo"><img loading="lazy" alt="'+esc(p.caption||'Recuerdo de '+p.target)+'"></button><div><span class="home-photo-target">'+(p.slug?'<a href="#alumno/'+esc(p.slug)+'">'+esc(p.target)+'</a>':esc(p.target))+'</span><p>'+esc(p.caption||'Recuerdo compartido')+'</p><span>'+esc(p.author)+' · '+fmt(p.created_at)+'</span></div></article>').join('');
+  hp.querySelectorAll('[data-home-photo]').forEach(async btn=>{
+   const p=combinedPhotos[+btn.dataset.homePhoto],img=btn.querySelector('img');
+   btn.onclick=async()=>{
+    if(p.kind==='student'){location.hash='alumno/'+p.slug;return}
+    modal.innerHTML='<div class="modalbar"><strong>'+esc(p.author)+'</strong><button class="iconbtn" id="close">Cerrar ×</button></div><div id="bigpicture" style="min-height:120px;text-align:center">Cargando…</div><p>'+esc(p.caption)+'</p>';
+    modal.showModal();modal.querySelector('#close').onclick=()=>modal.close();
+    try{const url=await api.signed(p.fullBucket,p.storage_path);if(modal.open){const im=new Image();im.src=url;im.alt=p.caption||'Fotografía';modal.querySelector('#bigpicture').replaceChildren(im)}}catch{if(modal.open)modal.querySelector('#bigpicture').textContent='No disponible'}
+   };
+   try{const url=await api.signed(p.bucket,p.path);if(homeVersion===routeVersion&&img.isConnected)img.src=url}catch{img.alt='No disponible'}
+  });
+ }
+ const combinedMsgs=[
+  ...stMsgs.map(m=>({slug:m.student_slug,target:studentBySlug(m.student_slug)?.name||m.student_slug,emoji:'♡',author:m.author,message:m.message,created_at:m.created_at})),
+  ...evMsgs.slice(0,6).map(m=>({slug:'',target:'Álbum general NEXUS XXVI',emoji:m.emoji||'♡',author:m.display_name,message:m.message,created_at:m.created_at}))
+ ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,6);
+ const hm=$('#home-messages');
+ if(!combinedMsgs.length){
+  hm.innerHTML='<div class="nexus-empty" style="grid-column:1/-1"><strong>Aún no hay dedicatorias publicadas</strong><p>Las dedicatorias nuevas aparecen aquí después de ser aprobadas en Administración.</p></div>';
+ }else{
+  hm.innerHTML=combinedMsgs.map(m=>'<article class="card wish"><div class="wish-head"><span>'+esc(m.emoji)+'</span>'+(m.slug?'<a class="wish-target" href="#alumno/'+esc(m.slug)+'">Para: '+esc(m.target)+'</a>':'<span class="wish-target">'+esc(m.target)+'</span>')+'</div><p>'+esc(m.message)+'</p><strong>'+esc(m.author)+'</strong><div class="small muted">'+fmt(m.created_at)+'</div></article>').join('');
+ }
 }
 async function ensureGuest(){if(!guest){await api.join('','Invitado anónimo');await refreshIdentity()}if(!guest)throw Error('No se pudo identificar al invitado.')}
 async function updateName(name){await ensureGuest();let n=String(name||'Invitado anónimo').trim()||'Invitado anónimo';api.unwrap(await api.db.from('guests').update({display_name:n}).eq('id',guest.id));guest.display_name=n}
@@ -137,10 +197,25 @@ async function renderAdmin(){
  app.innerHTML=head('Administración','Un espacio privado para el comité de promoción y administradores.');
  if(!api.db){app.insertAdjacentHTML('beforeend',setupNotice());return}
  if(!admin){app.insertAdjacentHTML('beforeend','<form id="login" class="card form"><label class="field">Correo electrónico<input type="email" name="email" required autocomplete="username"></label><label class="field">Contraseña<input type="password" name="password" required autocomplete="current-password"></label><button type="submit" class="btn">Iniciar sesión</button><p class="small muted">Solo usuarios autorizados en Supabase.</p></form>');addCaptcha($('#login'));submit('#login',async(f,form)=>{if(turnstileKey&&!form.dataset.captcha)throw Error('Completa la verificación anti-spam.');if(await api.session())await api.db.auth.signOut();api.unwrap(await api.db.auth.signInWithPassword({email:f.get('email'),password:f.get('password'),options:{captchaToken:form.dataset.captcha}}));await refreshIdentity();if(!admin){await api.db.auth.signOut();await refreshIdentity();throw Error('Esta cuenta no tiene permiso de administración.')}await render()});return}
- const [photos,messages,counts]=await Promise.all([api.photos(ev.id,true),api.messages(ev.id,true),api.db.rpc('event_stats',{e:ev.id}).then(api.unwrap)]);
+ const [photos,messages,counts,stPendingPhotos,stPendingMsgs]=await Promise.all([
+  api.photos(ev.id,true),
+  api.messages(ev.id,true),
+  api.db.rpc('event_stats',{e:ev.id}).then(api.unwrap),
+  api.db.from('nexus_student_photos').select('id',{count:'exact',head:true}).eq('status','pending').then(r=>r.count||0,()=>0),
+  api.db.from('nexus_student_messages').select('id',{count:'exact',head:true}).eq('status','pending').then(r=>r.count||0,()=>0)
+ ]);
  let size=photos.reduce((sum,p)=>sum+p.file_size,0);
- app.insertAdjacentHTML('beforeend','<div class="dashboard"><div class="card"><span>Fotografías</span><strong>'+photos.length+'</strong></div><div class="card"><span>Invitados</span><strong>'+counts.guests+'</strong></div><div class="card"><span>Mensajes</span><strong>'+messages.length+'</strong></div><div class="card"><span>Fotos en revisión</span><strong>'+photos.filter(p=>p.status==='pending').length+'</strong></div><div class="card"><span>Originales (estimación)</span><strong>'+(size/1048576).toFixed(1)+' MB</strong></div></div><div class="adminnav" id="tabs"></div><div id="adminbody"></div><div class="actions"><button class="btn outline" id="logout">Cerrar sesión</button></div>');
- const tabs={pending:'Por revisar',photos:'Todas las fotos',messages:'Mensajes',students:'Perfiles públicos',settings:'Configuración',qr:'Código QR',backup:'Exportar'};
+ const pendPhotos=photos.filter(p=>p.status==='pending').length,pendMsgs=messages.filter(m=>m.status==='pending').length,pendStudents=stPendingPhotos+stPendingMsgs;
+ app.insertAdjacentHTML('beforeend','<div class="dashboard"><div class="card"><span>Fotografías</span><strong>'+photos.length+'</strong></div><div class="card"><span>Invitados</span><strong>'+counts.guests+'</strong></div><div class="card"><span>Mensajes</span><strong>'+messages.length+'</strong></div><div class="card"><span>Pendientes (álbum + perfiles)</span><strong>'+(pendPhotos+pendMsgs+pendStudents)+'</strong></div><div class="card"><span>Originales (estimación)</span><strong>'+(size/1048576).toFixed(1)+' MB</strong></div></div><div class="adminnav" id="tabs"></div><div id="adminbody"></div><div class="actions"><button class="btn outline" id="logout">Cerrar sesión</button></div>');
+ const tabs={
+  pending:'Por revisar'+(pendPhotos?' ('+pendPhotos+')':''),
+  photos:'Todas las fotos',
+  messages:'Mensajes'+(pendMsgs?' ('+pendMsgs+')':''),
+  students:'Perfiles públicos'+(pendStudents?' ('+pendStudents+')':''),
+  settings:'Configuración',
+  qr:'Código QR',
+  backup:'Exportar'
+ };
  $('#tabs').innerHTML=Object.entries(tabs).map(([k,v])=>'<button class="btn quiet '+(tab===k?'current':'')+'" data-tab="'+k+'">'+v+'</button>').join('');
  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});bind('#logout',async()=>{await api.db.auth.signOut();await refreshIdentity();await render()});
  const body=$('#adminbody');

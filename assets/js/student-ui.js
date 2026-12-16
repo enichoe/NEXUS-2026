@@ -89,7 +89,7 @@ export async function profile(app,slug,{notify,addCaptcha,refreshIdentity,signal
    const page=reset?0:pageMessage,rows=await store.studentRows('messages',s.slug,{page});if(!alive())return;
    if(reset){messages=[];messageGrid.replaceChildren();}pageMessage=page+1;
    for(const m of rows){if(messages.some(x=>x.id===m.id))continue;messages.push(m);const el=document.createElement('article');el.className='card student-message';el.innerHTML='<div class="message-author"><span aria-hidden="true">'+esc(m.author.trim()[0].toUpperCase())+'</span><div><strong>'+esc(m.author)+'</strong><time datetime="'+esc(m.created_at)+'">'+date(m.created_at)+'</time></div></div><p>'+esc(m.message)+'</p>';messageGrid.append(el)}
-   if(!messages.length)messageGrid.innerHTML=empty('Aún no hay dedicatorias publicadas','Puedes dejar el primer mensaje.');
+   if(!messages.length)messageGrid.innerHTML=empty('Aún no hay dedicatorias publicadas','Las dedicatorias nuevas aparecen aquí después de ser aprobadas por el comité en Administración.');
    q('#more-messages').hidden=rows.length<24;
   }catch(e){if(alive()){if(!messages.length)messageGrid.innerHTML=empty('No se pudo consultar el libro','Revisa la conexión y vuelve a intentar.');notify(e.message)}}
   finally{msgBusy=false;if(alive()){q('#reload-messages').disabled=false;q('#more-messages').disabled=false}}
@@ -150,11 +150,31 @@ export async function profile(app,slug,{notify,addCaptcha,refreshIdentity,signal
  formsEnabled(uploadsOpen);
 }
 export async function adminStudents(body,{notify,signal}){
- body.innerHTML='<div class="profile-section-title"><div><h2>Recuerdos individuales</h2><p>Aprueba únicamente contenido autorizado para publicación en internet.</p></div></div><div class="toolbar"><select id="student-admin-kind" aria-label="Tipo de contenido"><option value="photos">Fotografías</option><option value="messages">Dedicatorias</option></select><select id="student-admin-status" aria-label="Estado de revisión"><option value="pending">Pendientes</option><option value="">Todos los estados</option><option value="approved">Aprobados</option><option value="rejected">Rechazados</option></select><select id="student-admin-filter" aria-label="Filtrar por alumno"><option value="">Todos los alumnos</option>'+students.map(s=>'<option value="'+s.slug+'">'+esc(s.name)+'</option>').join('')+'</select></div><div id="student-admin-list" aria-live="polite"></div><div class="actions"><button class="btn outline" id="student-admin-prev">Anterior</button><span id="student-admin-page"></span><button class="btn outline" id="student-admin-next">Siguiente</button></div>';
+ body.innerHTML='<div class="profile-section-title"><div><h2>Recuerdos individuales</h2><p>Aprueba únicamente contenido autorizado para publicación en internet.</p></div></div><div id="student-pending-alert"></div><div class="toolbar"><select id="student-admin-kind" aria-label="Tipo de contenido"><option value="photos">Fotografías</option><option value="messages">Dedicatorias</option></select><select id="student-admin-status" aria-label="Estado de revisión"><option value="pending">Pendientes</option><option value="">Todos los estados</option><option value="approved">Aprobados</option><option value="rejected">Rechazados</option></select><select id="student-admin-filter" aria-label="Filtrar por alumno"><option value="">Todos los alumnos</option>'+students.map(s=>'<option value="'+s.slug+'">'+esc(s.name)+'</option>').join('')+'</select></div><div id="student-admin-list" aria-live="polite"></div><div class="actions"><button class="btn outline" id="student-admin-prev">Anterior</button><span id="student-admin-page"></span><button class="btn outline" id="student-admin-next">Siguiente</button></div>';
  const q=s=>body.querySelector(s);let version=0,page=0;
+ async function refreshPendingCounts(){
+  const [pRes,mRes]=await Promise.all([
+   api.db.from('nexus_student_photos').select('id',{count:'exact',head:true}).eq('status','pending'),
+   api.db.from('nexus_student_messages').select('id',{count:'exact',head:true}).eq('status','pending')
+  ]);
+  const pc=pRes.count||0,mc=mRes.count||0,kindEl=q('#student-admin-kind'),alertEl=q('#student-pending-alert');
+  if(!kindEl||!alertEl)return;
+  kindEl.options[0].textContent='Fotografías'+(pc?' ('+pc+' pendientes)':'');
+  kindEl.options[1].textContent='Dedicatorias'+(mc?' ('+mc+' pendientes)':'');
+  if(kindEl.value==='photos'&&mc>0){
+   alertEl.innerHTML='<div class="notice admin-alert-bar"><span>Tienes <strong>'+mc+'</strong> dedicatoria(s) pendiente(s) de aprobación en perfiles.</span><button class="btn outline" type="button" id="go-pending-msgs">Ver dedicatorias</button></div>';
+   q('#go-pending-msgs').onclick=()=>{kindEl.value='messages';q('#student-admin-status').value='pending';page=0;load()};
+  }else if(kindEl.value==='messages'&&pc>0){
+   alertEl.innerHTML='<div class="notice admin-alert-bar"><span>Tienes <strong>'+pc+'</strong> fotografía(s) pendiente(s) de aprobación en perfiles.</span><button class="btn outline" type="button" id="go-pending-photos">Ver fotografías</button></div>';
+   q('#go-pending-photos').onclick=()=>{kindEl.value='photos';q('#student-admin-status').value='pending';page=0;load()};
+  }else{
+   alertEl.innerHTML='';
+  }
+ }
  async function load(){
   const id=++version,kind=q('#student-admin-kind').value,student=q('#student-admin-filter').value,status=q('#student-admin-status').value,list=q('#student-admin-list');
   list.textContent='Cargando…';q('#student-admin-prev').disabled=true;q('#student-admin-next').disabled=true;
+  refreshPendingCounts().catch(()=>{});
   try{const rows=await store.studentRows(kind,student||null,{all:true,page,limit:30,status});if(!body.isConnected||signal?.aborted||id!==version)return;
    list.innerHTML=rows.map((r,i)=>'<article class="card adminrow">'+(kind==='photos'?'<img data-student-thumb="'+i+'" alt="Fotografía para revisar">':'')+'<div class="details"><strong>'+esc(studentBySlug(r.student_slug)?.name||r.student_slug)+'</strong><div>'+esc(r.author)+' · <span class="pill">'+statusText[r.status]+(kind==='photos'&&!r.ready?' (carga incompleta)':'')+'</span></div><p>'+esc(kind==='photos'?r.caption:r.message)+'</p><small>'+date(r.created_at)+'</small></div><div class="actions"><button class="btn" data-act="approved" data-i="'+i+'" '+(kind==='photos'&&!r.ready?'disabled':'')+'>Aprobar</button><button class="btn outline" data-act="rejected" data-i="'+i+'">Rechazar</button><button class="btn danger" data-act="delete" data-i="'+i+'">Eliminar</button></div></article>').join('')||empty('Sin aportes','No hay recuerdos en esta selección.');
    q('#student-admin-page').textContent='Página '+(page+1);q('#student-admin-prev').disabled=page===0;q('#student-admin-next').disabled=rows.length<30;
